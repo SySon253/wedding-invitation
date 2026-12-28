@@ -109,8 +109,14 @@ const WEDDING_CONFIG = {
 
 const WISHES_STORAGE_KEY = 'wedding_wishes_quan_vananh_2027';
 
-// Storage adapter: swap these two functions when connecting Firebase/Supabase
-function loadWishes() {
+function getSupabaseConfig() {
+  const cfg = window.APP_CONFIG || {};
+  const url = (cfg.SUPABASE_URL || '').trim().replace(/\/+$/, '');
+  const key = (cfg.SUPABASE_ANON_KEY || '').trim();
+  return url && key ? { url, key } : null;
+}
+
+function loadLocalWishes() {
   try {
     const raw = localStorage.getItem(WISHES_STORAGE_KEY);
     return raw ? JSON.parse(raw) : [];
@@ -119,11 +125,54 @@ function loadWishes() {
   }
 }
 
-function saveWish(wish) {
-  const wishes = loadWishes();
+function saveLocalWish(wish) {
+  const wishes = loadLocalWishes();
   wishes.unshift(wish);
   localStorage.setItem(WISHES_STORAGE_KEY, JSON.stringify(wishes));
   return wishes;
+}
+
+async function loadWishes() {
+  const sb = getSupabaseConfig();
+  if (!sb) {
+    return loadLocalWishes();
+  }
+
+  const res = await fetch(`${sb.url}/rest/v1/wishes?select=id,name,message,created_at&order=created_at.desc`, {
+    headers: {
+      apikey: sb.key,
+    },
+  });
+
+  if (!res.ok) {
+    throw new Error(`Không thể tải lời chúc (${res.status})`);
+  }
+  return res.json();
+}
+
+async function saveWish(wish) {
+  const sb = getSupabaseConfig();
+  if (!sb) {
+    return saveLocalWish(wish);
+  }
+
+  const res = await fetch(`${sb.url}/rest/v1/wishes`, {
+    method: 'POST',
+    headers: {
+      apikey: sb.key,
+      'Content-Type': 'application/json',
+      Prefer: 'return=representation',
+    },
+    body: JSON.stringify({
+      name: wish.name,
+      message: wish.message,
+    }),
+  });
+
+  if (!res.ok) {
+    throw new Error(`Không thể gửi lời chúc (${res.status})`);
+  }
+  return loadWishes();
 }
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -538,7 +587,12 @@ function initGuestbook() {
       .join('');
   };
 
-  renderWishes(loadWishes());
+  loadWishes()
+    .then(renderWishes)
+    .catch((err) => {
+      console.error(err);
+      renderWishes(loadLocalWishes());
+    });
 
   let suggestIndex = Math.floor(Math.random() * WEDDING_CONFIG.wishSuggestions.length);
   suggestBtn.addEventListener('click', () => {
@@ -548,7 +602,9 @@ function initGuestbook() {
     wishInput.focus();
   });
 
-  form.addEventListener('submit', (e) => {
+  const submitBtn = form.querySelector('button[type="submit"]');
+
+  form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const name = nameInput.value.trim();
     const message = wishInput.value.trim();
@@ -559,20 +615,22 @@ function initGuestbook() {
       return;
     }
 
-    const now = new Date();
-    const createdAt = now.toLocaleString('vi-VN', {
-      day: '2-digit',
-      month: '2-digit',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-    });
-
-    const updated = saveWish({ name, message, createdAt });
-    renderWishes(updated);
-    form.reset();
+    if (submitBtn) submitBtn.disabled = true;
     feedback.classList.remove('is-error');
-    feedback.textContent = 'Cảm ơn bạn đã gửi lời chúc phúc tới Quân & Vân Anh!';
+    feedback.textContent = 'Đang gửi lời chúc...';
+
+    try {
+      const updated = await saveWish({ name, message });
+      renderWishes(updated);
+      form.reset();
+      feedback.textContent = 'Cảm ơn bạn đã gửi lời chúc phúc tới Quân & Vân Anh!';
+    } catch (err) {
+      console.error(err);
+      feedback.classList.add('is-error');
+      feedback.textContent = 'Gửi lời chúc thất bại, vui lòng thử lại sau.';
+    } finally {
+      if (submitBtn) submitBtn.disabled = false;
+    }
   });
 }
 
