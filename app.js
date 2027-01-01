@@ -185,6 +185,7 @@ document.addEventListener('DOMContentLoaded', () => {
   initAlbumToggle();
   initAutoScroll();
   initGiftModal();
+  initRsvpModal();
   initGuestbook();
   initScrollReveal();
 });
@@ -558,6 +559,174 @@ function initGiftModal() {
   });
 }
 
+async function saveRsvp(rsvp) {
+  const sb = getSupabaseConfig();
+  if (!sb) {
+    throw new Error('Chưa cấu hình Supabase để lưu xác nhận tham dự.');
+  }
+
+  const res = await fetch(`${sb.url}/rest/v1/rsvps`, {
+    method: 'POST',
+    headers: {
+      apikey: sb.key,
+      Authorization: `Bearer ${sb.key}`,
+      'Content-Type': 'application/json',
+      Prefer: 'return=minimal',
+    },
+    body: JSON.stringify({
+      name: rsvp.name,
+      attendance: rsvp.attendance,
+      guests: rsvp.guests,
+      guest_group: rsvp.guestGroup,
+    }),
+  });
+
+  if (!res.ok) {
+    throw new Error(`Không thể lưu xác nhận (${res.status})`);
+  }
+}
+
+function initRsvpModal() {
+  const modal = document.getElementById('rsvp-modal');
+  const openBtn = document.getElementById('open-rsvp-modal-btn');
+  const closeBtn = document.getElementById('rsvp-modal-close');
+  const doneBtn = document.getElementById('rsvp-done-btn');
+  if (!modal || !openBtn) return;
+
+  const backdrop = modal.querySelector('[data-close="rsvp"]');
+  const form = document.getElementById('rsvp-form');
+  const nameInput = document.getElementById('rsvp-name');
+  const guestsFieldset = document.getElementById('rsvp-guests-fieldset');
+  const feedback = document.getElementById('rsvp-feedback');
+  const submitBtn = document.getElementById('rsvp-submit-btn');
+  const successBox = document.getElementById('rsvp-success');
+  const successText = document.getElementById('rsvp-success-text');
+
+  let isSubmitting = false;
+  let lastSubmittedSignature = '';
+
+  const open = () => {
+    modal.hidden = false;
+    document.body.classList.add('modal-open');
+    if (successBox.hidden) {
+      nameInput.focus();
+    }
+  };
+
+  const close = () => {
+    modal.hidden = true;
+    document.body.classList.remove('modal-open');
+  };
+
+  const resetFormView = () => {
+    form.hidden = false;
+    successBox.hidden = true;
+    feedback.textContent = '';
+    feedback.classList.remove('is-error');
+  };
+
+  const syncGuestsVisibility = () => {
+    const selected = form.querySelector('input[name="attendance"]:checked');
+    const isNotAttending = selected && selected.value === 'Xin lỗi mình không tham dự được';
+    guestsFieldset.hidden = Boolean(isNotAttending);
+  };
+
+  openBtn.addEventListener('click', () => {
+    if (!successBox.hidden) {
+      resetFormView();
+      form.reset();
+      syncGuestsVisibility();
+    }
+    open();
+  });
+
+  if (closeBtn) closeBtn.addEventListener('click', close);
+  if (doneBtn) doneBtn.addEventListener('click', close);
+  if (backdrop) backdrop.addEventListener('click', close);
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !modal.hidden) {
+      close();
+    }
+  });
+
+  form.querySelectorAll('input[name="attendance"]').forEach((radio) => {
+    radio.addEventListener('change', syncGuestsVisibility);
+  });
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (isSubmitting) return;
+
+    const name = nameInput.value.trim();
+    const attendanceEl = form.querySelector('input[name="attendance"]:checked');
+    const guestsEl = form.querySelector('input[name="guests"]:checked');
+    const groupEl = form.querySelector('input[name="guestGroup"]:checked');
+
+    if (!name) {
+      feedback.classList.add('is-error');
+      feedback.textContent = 'Vui lòng nhập tên của quý khách.';
+      nameInput.focus();
+      return;
+    }
+
+    if (!attendanceEl) {
+      feedback.classList.add('is-error');
+      feedback.textContent = 'Vui lòng chọn trạng thái xác nhận tham dự.';
+      return;
+    }
+
+    const isAttending = attendanceEl.value === 'Có tham dự';
+    if (isAttending && !guestsEl) {
+      feedback.classList.add('is-error');
+      feedback.textContent = 'Vui lòng chọn số người đi cùng.';
+      return;
+    }
+
+    if (!groupEl) {
+      feedback.classList.add('is-error');
+      feedback.textContent = 'Vui lòng chọn quý khách là khách mời của ai.';
+      return;
+    }
+
+    const payload = {
+      name,
+      attendance: attendanceEl.value,
+      guests: isAttending ? guestsEl.value : '0 người',
+      guestGroup: groupEl.value,
+    };
+
+    const signature = JSON.stringify(payload).toLowerCase();
+    if (signature === lastSubmittedSignature) {
+      feedback.classList.remove('is-error');
+      feedback.textContent = 'Thông tin này đã được ghi nhận trước đó rồi ạ.';
+      return;
+    }
+
+    isSubmitting = true;
+    submitBtn.disabled = true;
+    feedback.classList.remove('is-error');
+    feedback.textContent = 'Đang gửi xác nhận...';
+
+    try {
+      await saveRsvp(payload);
+      lastSubmittedSignature = signature;
+      form.hidden = true;
+      successText.textContent = isAttending
+        ? `Cảm ơn ${name} đã xác nhận tham dự (${payload.guests}). Hẹn gặp quý khách trong ngày vui của Quân & Vân Anh!`
+        : `Cảm ơn ${name} đã phản hồi. Rất tiếc vì quý khách chưa thể tham dự, mong sẽ sớm gặp lại trong dịp gần nhất!`;
+      successBox.hidden = false;
+    } catch (err) {
+      console.error(err);
+      feedback.classList.add('is-error');
+      feedback.textContent = 'Gửi xác nhận thất bại, vui lòng thử lại sau.';
+    } finally {
+      isSubmitting = false;
+      submitBtn.disabled = false;
+    }
+  });
+}
+
 function initGuestbook() {
   const form = document.getElementById('guestbook-form');
   const nameInput = document.getElementById('guest-name');
@@ -622,6 +791,7 @@ function initGuestbook() {
     try {
       const updated = await saveWish({ name, message });
       renderWishes(updated);
+      listEl.scrollTop = 0;
       form.reset();
       feedback.textContent = 'Cảm ơn bạn đã gửi lời chúc phúc tới Quân & Vân Anh!';
     } catch (err) {

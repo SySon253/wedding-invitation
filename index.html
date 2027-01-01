@@ -287,8 +287,13 @@
             </svg>
           </span>
           <p class="shuttle-text">
-            Gia đình xin phục vụ xe đưa đón từ Hà Nội về Nghệ An 6 giờ 30 phút sáng ngày 17 tháng 11 năm 2027 tại trường ĐH Y Hà Nội - số 1 Tôn Thất Tùng.
+            Gia đình xin phục vụ xe đưa đón từ Hà Nội về Nghệ An 6 giờ 30 phút sáng ngày 17 tháng 01 năm 2027 tại trường ĐH Y Hà Nội - số 1 Tôn Thất Tùng.
           </p>
+        </div>
+        <div class="rsvp-cta-wrap reveal">
+          <button type="button" id="open-rsvp-modal-btn" class="btn-primary rsvp-cta-btn">
+            Xác nhận tham dự
+          </button>
         </div>
       </div>
     </section>
@@ -397,6 +402,101 @@
           <p class="qr-meta">Chủ TK: <strong id="qr-bride-holder"></strong></p>
           <button type="button" class="btn-outline copy-btn" data-copy-target="bride">Sao chép STK</button>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RSVP Modal -->
+  <div id="rsvp-modal" class="modal" role="dialog" aria-modal="true" aria-label="Xác nhận tham dự" hidden>
+    <div class="modal-backdrop" data-close="rsvp"></div>
+    <div class="rsvp-modal-card">
+      <button type="button" class="gift-modal-close" id="rsvp-modal-close" aria-label="Đóng">&times;</button>
+      <h3 class="rsvp-modal-title font-script">Xác Nhận Tham Dự</h3>
+      <p class="rsvp-modal-sub">Vui lòng phản hồi để gia đình chuẩn bị đón tiếp Quý khách chu đáo nhất.</p>
+
+      <form id="rsvp-form" class="rsvp-form" novalidate>
+        <div class="form-group">
+          <label for="rsvp-name" class="form-label">Tên của quý khách <span class="required">*</span></label>
+          <input
+            type="text"
+            id="rsvp-name"
+            name="name"
+            class="form-input"
+            placeholder="Nhập họ và tên của quý khách..."
+            required
+          />
+        </div>
+
+        <fieldset class="rsvp-fieldset">
+          <legend class="form-label">Xác nhận tham dự <span class="required">*</span></legend>
+          <div class="rsvp-radio-group rsvp-radio-group--stack">
+            <label class="rsvp-radio-option">
+              <input type="radio" name="attendance" value="Có tham dự" required />
+              <span class="rsvp-radio-label">Có tham dự</span>
+            </label>
+            <label class="rsvp-radio-option">
+              <input type="radio" name="attendance" value="Xin lỗi mình không tham dự được" required />
+              <span class="rsvp-radio-label">Xin lỗi mình không tham dự được</span>
+            </label>
+          </div>
+        </fieldset>
+
+        <fieldset class="rsvp-fieldset" id="rsvp-guests-fieldset">
+          <legend class="form-label">Số người đi cùng <span class="required">*</span></legend>
+          <div class="rsvp-radio-group rsvp-radio-group--grid">
+            <label class="rsvp-radio-option">
+              <input type="radio" name="guests" value="1 người" />
+              <span class="rsvp-radio-label">1 người</span>
+            </label>
+            <label class="rsvp-radio-option">
+              <input type="radio" name="guests" value="2 người" />
+              <span class="rsvp-radio-label">2 người</span>
+            </label>
+            <label class="rsvp-radio-option">
+              <input type="radio" name="guests" value="3 người" />
+              <span class="rsvp-radio-label">3 người</span>
+            </label>
+            <label class="rsvp-radio-option">
+              <input type="radio" name="guests" value="4 người" />
+              <span class="rsvp-radio-label">4 người</span>
+            </label>
+          </div>
+        </fieldset>
+
+        <fieldset class="rsvp-fieldset">
+          <legend class="form-label">Quý khách là khách mời của ai <span class="required">*</span></legend>
+          <div class="rsvp-radio-group rsvp-radio-group--stack">
+            <label class="rsvp-radio-option">
+              <input type="radio" name="guestGroup" value="Khách mời chú rể" required />
+              <span class="rsvp-radio-label">Khách mời chú rể</span>
+            </label>
+            <label class="rsvp-radio-option">
+              <input type="radio" name="guestGroup" value="Khách mời cô dâu" required />
+              <span class="rsvp-radio-label">Khách mời cô dâu</span>
+            </label>
+            <label class="rsvp-radio-option">
+              <input type="radio" name="guestGroup" value="Khách mời gia đình chú rể" required />
+              <span class="rsvp-radio-label">Khách mời gia đình chú rể</span>
+            </label>
+            <label class="rsvp-radio-option">
+              <input type="radio" name="guestGroup" value="Khách mời gia đình cô dâu" required />
+              <span class="rsvp-radio-label">Khách mời gia đình cô dâu</span>
+            </label>
+          </div>
+        </fieldset>
+
+        <p id="rsvp-feedback" class="form-feedback" aria-live="polite"></p>
+
+        <button type="submit" id="rsvp-submit-btn" class="btn-primary rsvp-submit-btn">Xác nhận</button>
+      </form>
+
+      <div id="rsvp-success" class="rsvp-success" hidden>
+        <div class="rsvp-success-icon" aria-hidden="true">✓</div>
+        <h4 class="rsvp-success-title">Đã ghi nhận phản hồi!</h4>
+        <p class="rsvp-success-text" id="rsvp-success-text">
+          Cảm ơn quý khách đã xác nhận tham dự lễ cưới của Quân &amp; Vân Anh.
+        </p>
+        <button type="button" id="rsvp-done-btn" class="btn-primary rsvp-submit-btn">Đóng</button>
       </div>
     </div>
   </div>
