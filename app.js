@@ -706,15 +706,15 @@ function initRsvpModal() {
     isSubmitting = true;
     submitBtn.disabled = true;
     feedback.classList.remove('is-error');
-    feedback.textContent = 'Đang gửi xác nhận...';
+    feedback.textContent = '';
 
     try {
       await saveRsvp(payload);
       lastSubmittedSignature = signature;
       form.hidden = true;
       successText.textContent = isAttending
-        ? `Cảm ơn ${name} đã xác nhận tham dự (${payload.guests}). Hẹn gặp quý khách trong ngày vui của Quân & Vân Anh!`
-        : `Cảm ơn ${name} đã phản hồi. Rất tiếc vì quý khách chưa thể tham dự, mong sẽ sớm gặp lại trong dịp gần nhất!`;
+        ? `Cảm ơn anh/chị ${name} đã xác nhận tham dự (${payload.guests}). Hẹn gặp anh/chị trong ngày vui của Quân & Vân Anh!`
+        : `Cảm ơn anh/chị ${name} đã phản hồi. Rất tiếc vì anh/chị chưa thể tham dự, mong sẽ sớm gặp lại trong dịp gần nhất!`;
       successBox.hidden = false;
     } catch (err) {
       console.error(err);
